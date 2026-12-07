@@ -1,0 +1,42 @@
+name: UWP winmm probe
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build probe DLLs
+        shell: cmd
+        working-directory: probe
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VSDIR=%%i"
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          call build_probes.bat || exit /b 1
+          dumpbin /nologo /imports probes\*.dll
+
+      - name: Build package
+        shell: pwsh
+        run: |
+          msbuild probe\WinmmProbe.vcxproj /v:m /p:Configuration=Release /p:Platform=x64 /p:GenerateAppxPackageOnBuild=true /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageDir=$env:GITHUB_WORKSPACE\out\
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem out -Recurse -File | ForEach-Object { $_.FullName }
+          $appx = Get-ChildItem out -Recurse -Filter "WinmmProbe*.appx" | Select-Object -First 1
+          tar -tf $appx.FullName
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinmmProbe
+          path: out/
