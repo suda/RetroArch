@@ -1,0 +1,51 @@
+name: Mupen64Plus-Next ANGLE test
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout RetroArch ANGLE files
+        uses: actions/checkout@v4
+        with:
+          repository: suda/RetroArch
+          ref: uwp-workflow
+          path: ra
+          sparse-checkout: |
+            gfx/include/ANGLE
+            pkg/msvc/msvc-uwp/ANGLE
+
+      - name: Checkout Mupen64Plus-Next
+        uses: actions/checkout@v4
+        with:
+          repository: libretro/mupen64plus-libretro-nx
+          ref: 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+          path: mupen64plus-libretro-nx
+
+      - name: Install MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: make mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm
+
+      - name: Build
+        shell: msys2 {0}
+        run: |
+          ra="$(cygpath -u "$GITHUB_WORKSPACE")/ra"
+          angle="$ra/pkg/msvc/msvc-uwp/ANGLE/x64"
+          cp -rn "$ra"/gfx/include/ANGLE/EGL "$ra"/gfx/include/ANGLE/GLES2 "$ra"/gfx/include/ANGLE/GLES3 "$ra"/gfx/include/ANGLE/KHR /mingw64/include/
+          cd mupen64plus-libretro-nx
+          make -j"$(nproc)" GLES3=1 GL_LIB="-L$angle -lGLESv2" EGL_LIB="-L$angle -lEGL"
+          objdump -p mupen64plus_next_libretro.dll | grep 'DLL Name'
+
+      - name: Upload core
+        uses: actions/upload-artifact@v4
+        with:
+          name: mupen-angle
+          path: mupen64plus-libretro-nx/mupen64plus_next_libretro.dll
