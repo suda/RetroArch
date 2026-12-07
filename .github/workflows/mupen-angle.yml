@@ -17,7 +17,6 @@ jobs:
           ref: uwp-workflow
           path: ra
           sparse-checkout: |
-            gfx/include/ANGLE
             pkg/msvc/msvc-uwp/ANGLE
 
       - name: Checkout Mupen64Plus-Next
@@ -39,7 +38,16 @@ jobs:
         run: |
           ra="$(cygpath -u "$GITHUB_WORKSPACE")/ra"
           angle="$ra/pkg/msvc/msvc-uwp/ANGLE/x64"
-          cp -rn "$ra"/gfx/include/ANGLE/EGL "$ra"/gfx/include/ANGLE/GLES2 "$ra"/gfx/include/ANGLE/GLES3 "$ra"/gfx/include/ANGLE/KHR /mingw64/include/
+          # Stock Khronos headers, as on Android: ANGLE's gl2ext.h claims
+          # GL_EXT_direct_state_access and hides GLideN64's glext.h types.
+          gl=https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/6af574a14089ccfee87efe230ebcdd8742859813/api
+          egl=https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/aa39a34729e6d20b0b982e279c351976a5c91075/api
+          for f in GLES2/gl2.h GLES2/gl2ext.h GLES2/gl2platform.h GLES3/gl3.h GLES3/gl31.h GLES3/gl32.h GLES3/gl3platform.h; do
+            curl -fsSL --create-dirs -o "/mingw64/include/$f" "$gl/$f"
+          done
+          for f in EGL/egl.h EGL/eglext.h EGL/eglplatform.h KHR/khrplatform.h; do
+            curl -fsSL --create-dirs -o "/mingw64/include/$f" "$egl/$f"
+          done
           cd mupen64plus-libretro-nx
           make -j"$(nproc)" GLES3=1 GL_LIB="-L$angle -lGLESv2" EGL_LIB="-L$angle -lEGL"
           objdump -p mupen64plus_next_libretro.dll | grep 'DLL Name'
