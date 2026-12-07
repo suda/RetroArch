@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap">
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap mp">
   <Identity Name="WinmmProbe" Publisher="CN=libretro" Version="1.0.0.0" />
+  <mp:PhoneIdentity PhoneProductId="70b60d07-f6da-4351-bcbf-cd5583d6fa27" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>winmm probe</DisplayName>
     <PublisherDisplayName>libretro</PublisherDisplayName>
